@@ -1,32 +1,96 @@
 import React from 'react';
-import { Github, Mail } from 'lucide-react';
+import { ArrowUp, Github, Globe, Mail, Moon, Sun } from 'lucide-react';
+import { CONTACT_INFO } from '../../data/portfolioData';
 import { useLanguage } from '../../contexts/LanguageContext';
+import { useTheme } from '../../contexts/ThemeContext';
 
-const Footer = () => {
-  const { lang } = useLanguage();
-  
-  const text = {
-    en: 'All rights reserved.',
-    it: 'Tutti i diritti riservati.'
+interface FooterProps {
+  onCopyEmail: () => void;
+}
+
+const Footer: React.FC<FooterProps> = ({ onCopyEmail }) => {
+  const { lang, toggleLanguage } = useLanguage();
+  const { theme, toggleTheme } = useTheme();
+
+  const scrollToTop = () => {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   return (
-    <footer className="border-t border-border-subtle py-12 px-6 bg-bg-base transition-colors duration-300">
-      <div className="max-w-5xl mx-auto flex flex-col md:flex-row justify-between items-center gap-6">
-        <div className="text-center md:text-left">
-          <h3 className="text-base font-medium text-text-primary mb-1">Francesco Nazzaro</h3>
-          <p className="text-text-muted text-xs">© 2026. {text[lang]}</p>
+    <footer className="border-t border-line bg-canvas py-12 px-4 sm:px-6 print:hidden">
+      <div className="max-w-6xl mx-auto flex flex-col gap-8">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
+          <div>
+            <p className="font-display text-base font-semibold text-ink">{CONTACT_INFO.name}</p>
+            <p className="text-xs text-ink-muted mt-1">
+              {CONTACT_INFO.location[lang]}
+              <span aria-hidden="true"> · </span>
+              {lang === 'it' ? 'Portfolio Tecnico' : 'Technical Portfolio'}
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-3 text-sm">
+            <button
+              type="button"
+              onClick={onCopyEmail}
+              className="inline-flex items-center gap-2 text-ink-secondary hover:text-ink transition-colors duration-150 cursor-pointer whitespace-nowrap"
+            >
+              <Mail size={15} />
+              <span>{CONTACT_INFO.email}</span>
+            </button>
+
+            <a
+              href={CONTACT_INFO.githubUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-2 text-ink-secondary hover:text-ink transition-colors duration-150 whitespace-nowrap"
+            >
+              <Github size={15} />
+              <span>GitHub</span>
+            </a>
+
+            <button
+              type="button"
+              onClick={toggleLanguage}
+              className="inline-flex items-center gap-1.5 text-ink-secondary hover:text-ink transition-colors duration-150 cursor-pointer whitespace-nowrap"
+            >
+              <Globe size={15} />
+              <span>{lang === 'it' ? 'EN' : 'IT'}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={toggleTheme}
+              className="inline-flex items-center gap-1.5 text-ink-secondary hover:text-ink transition-colors duration-150 cursor-pointer whitespace-nowrap"
+            >
+              {theme === 'dark' ? <Sun size={15} /> : <Moon size={15} />}
+              <span>
+                {theme === 'dark'
+                  ? lang === 'it'
+                    ? 'Chiaro'
+                    : 'Light'
+                  : lang === 'it'
+                    ? 'Scuro'
+                    : 'Dark'}
+              </span>
+            </button>
+          </div>
         </div>
-        
-        <div className="flex gap-6">
-          <a href="mailto:nazzaro2005@gmail.com" className="text-text-secondary hover:text-text-primary transition-colors flex items-center gap-2 text-sm">
-            <Mail size={16} />
-            nazzaro2005@gmail.com
-          </a>
-          <a href="https://nazzaro05.github.io" target="_blank" rel="noreferrer" className="text-text-secondary hover:text-text-primary transition-colors flex items-center gap-2 text-sm">
-            <Github size={16} />
-            GitHub
-          </a>
+
+        <div className="pt-6 border-t border-line flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-xs text-ink-muted">
+          <p className="tabular-nums">
+            © 2026 {CONTACT_INFO.name}.{' '}
+            {lang === 'it' ? 'Tutti i diritti riservati.' : 'All rights reserved.'}
+          </p>
+
+          <button
+            type="button"
+            onClick={scrollToTop}
+            className="inline-flex items-center gap-1.5 text-ink-secondary hover:text-ink transition-colors duration-150 self-start sm:self-auto cursor-pointer whitespace-nowrap"
+          >
+            <ArrowUp size={14} />
+            <span>{lang === 'it' ? 'Torna in cima' : 'Back to top'}</span>
+          </button>
         </div>
       </div>
     </footer>

@@ -1,45 +1,37 @@
-import React, { useState, useEffect } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
-import { ChevronUp } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { ArrowUp } from 'lucide-react';
+import { useLanguage } from '../../contexts/LanguageContext';
 
-const BackToTop = () => {
-  const [isVisible, setIsVisible] = useState(false);
+const BackToTop: React.FC = () => {
+  const [visible, setVisible] = useState(false);
+  const { lang } = useLanguage();
 
   useEffect(() => {
-    const toggleVisibility = () => {
-      if (window.scrollY > 400) {
-        setIsVisible(true);
-      } else {
-        setIsVisible(false);
-      }
+    const onScroll = () => {
+      setVisible(window.scrollY > 420);
     };
-
-    window.addEventListener('scroll', toggleVisibility);
-    return () => window.removeEventListener('scroll', toggleVisibility);
+    window.addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+    return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
   const scrollToTop = () => {
-    window.scrollTo({
-      top: 0,
-      behavior: 'smooth',
-    });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   return (
-    <AnimatePresence>
-      {isVisible && (
-        <motion.button
-          initial={{ opacity: 0, y: 20, scale: 0.8 }}
-          animate={{ opacity: 1, y: 0, scale: 1 }}
-          exit={{ opacity: 0, y: 20, scale: 0.8 }}
-          onClick={scrollToTop}
-          className="fixed bottom-6 right-6 p-3 bg-bg-card hover:bg-bg-card-hover text-sky-500 backdrop-blur-md border border-border-subtle rounded-xl shadow-lg transition-all z-50 flex items-center justify-center cursor-pointer active:scale-95"
-          aria-label="Back to top"
-        >
-          <ChevronUp size={24} />
-        </motion.button>
-      )}
-    </AnimatePresence>
+    <button
+      type="button"
+      onClick={scrollToTop}
+      aria-label={lang === 'it' ? 'Torna in cima' : 'Back to top'}
+      className={`fixed bottom-5 right-5 z-40 w-11 h-11 rounded-lg bg-surface border border-line text-ink hover:border-accent hover:text-accent shadow-sm flex items-center justify-center transition-all duration-200 ease-editorial cursor-pointer print:hidden ${
+        visible
+          ? 'opacity-100 translate-y-0 pointer-events-auto'
+          : 'opacity-0 translate-y-3 pointer-events-none'
+      }`}
+    >
+      <ArrowUp size={18} />
+    </button>
   );
 };
 

@@ -1,144 +1,173 @@
-import React, { useState } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
-import { Home, User, Server, Code, Shield, Menu, X, Globe, Terminal, Sun, Moon } from 'lucide-react';
-import { Section } from '../../types';
+import React, { useEffect, useState } from 'react';
+import { Globe, Menu, Moon, Sun, X } from 'lucide-react';
+import { SectionId } from '../../types';
 import { useLanguage } from '../../contexts/LanguageContext';
 import { useTheme } from '../../contexts/ThemeContext';
 
 interface NavbarProps {
-  activeSection: Section;
+  activeSection: SectionId;
+  onOpenContact: () => void;
 }
 
-const Navbar = ({ activeSection }: NavbarProps) => {
+const Navbar: React.FC<NavbarProps> = ({ activeSection, onOpenContact }) => {
   const [isOpen, setIsOpen] = useState(false);
+  const [scrollProgress, setScrollProgress] = useState(0);
   const { lang, toggleLanguage } = useLanguage();
   const { theme, toggleTheme } = useTheme();
 
-  const handleNavClick = (id: string) => {
-    setIsOpen(false);
+  useEffect(() => {
+    let rafId = 0;
+    const updateProgress = () => {
+      const doc = document.documentElement;
+      const total = doc.scrollHeight - window.innerHeight;
+      const next = total > 0 ? Math.min(1, Math.max(0, window.scrollY / total)) : 0;
+      setScrollProgress(next);
+      rafId = 0;
+    };
 
-    // Give mobile touch events a brief moment to finish before scrolling
-    setTimeout(() => {
+    const handleScroll = () => {
+      if (!rafId) {
+        rafId = window.requestAnimationFrame(updateProgress);
+      }
+    };
+
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    updateProgress();
+    return () => {
+      window.removeEventListener('scroll', handleScroll);
+      if (rafId) window.cancelAnimationFrame(rafId);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setIsOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isOpen]);
+
+  const handleNavClick = (id: SectionId) => {
+    setIsOpen(false);
+    window.setTimeout(() => {
       const element = document.getElementById(id);
       if (element) {
-        const navHeight = 72; // Account for the fixed navbar height
+        const navHeight = 64;
         const rect = element.getBoundingClientRect();
         const scrollTop = window.pageYOffset || document.documentElement.scrollTop;
-        const targetY = rect.top + scrollTop - navHeight;
-
         window.scrollTo({
-          top: Math.max(0, targetY),
-          behavior: 'smooth'
+          top: Math.max(0, rect.top + scrollTop - navHeight),
+          behavior: 'smooth',
         });
       }
-    }, 80);
+    }, 40);
   };
 
-  const navItems = {
-    en: [
-      { id: 'home', label: 'Home', icon: Home },
-      { id: 'about', label: 'About', icon: User },
-      { id: 'infrastructure', label: 'Infrastructure', icon: Server },
-      { id: 'development', label: 'Web Apps', icon: Code },
-      { id: 'cybersecurity', label: 'Cyber', icon: Shield },
-    ],
-    it: [
-      { id: 'home', label: 'Home', icon: Home },
-      { id: 'about', label: 'Chi Sono', icon: User },
-      { id: 'infrastructure', label: 'Infrastruttura', icon: Server },
-      { id: 'development', label: 'Web App', icon: Code },
-      { id: 'cybersecurity', label: 'Cyber', icon: Shield },
-    ]
-  };
+  const navItems: { id: SectionId; label: string }[] =
+    lang === 'it'
+      ? [
+          { id: 'home', label: 'Profilo' },
+          { id: 'homelab', label: 'HomeLab' },
+          { id: 'projects', label: 'Progetti' },
+          { id: 'about', label: 'Percorso' },
+        ]
+      : [
+          { id: 'home', label: 'Overview' },
+          { id: 'homelab', label: 'HomeLab' },
+          { id: 'projects', label: 'Projects' },
+          { id: 'about', label: 'Background' },
+        ];
 
-  const items = navItems[lang];
+  const ctaLabel = lang === 'it' ? 'Contatta' : 'Contact';
 
   return (
-    <nav className="fixed top-0 left-0 w-full z-50 bg-bg-nav backdrop-blur-md border-b border-border-subtle transition-colors duration-300">
-      <div className="max-w-5xl mx-auto px-6 h-20 flex items-center justify-between">
-        <div 
-          className="text-lg font-semibold tracking-tight cursor-pointer flex items-center gap-2 text-text-primary hover:text-sky-500 transition-colors"
-          onClick={() => handleNavClick('home')}
+    <header className="fixed top-0 left-0 right-0 z-50 bg-canvas/92 backdrop-blur-md border-b border-line print:hidden">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-8">
+        {/* Zone 1: Single-line Brand Wordmark */}
+        <a
+          href="#home"
+          onClick={(e) => {
+            e.preventDefault();
+            handleNavClick('home');
+          }}
+          className="font-display text-base sm:text-lg font-bold tracking-tight text-ink hover:text-accent transition-colors duration-150 whitespace-nowrap shrink-0"
         >
-          <Terminal size={22} className="text-sky-500" />
-          F. Nazzaro
-        </div>
+          Francesco Nazzaro
+        </a>
 
-        {/* Desktop Nav */}
-        <div className="hidden md:flex items-center gap-8">
-          {items.map((item) => (
-            <a
-              key={item.id}
-              href={`#${item.id}`}
-              onClick={(e) => {
-                e.preventDefault();
-                handleNavClick(item.id);
-              }}
-              className={`text-sm font-medium transition-colors ${
-                activeSection === item.id ? 'text-sky-500 font-semibold' : 'text-text-secondary hover:text-text-primary'
-              }`}
-            >
-              {item.label}
-            </a>
-          ))}
-          
-          {/* Language Toggle */}
-          <button 
-            onClick={toggleLanguage}
-            className="flex items-center gap-2 text-xs font-bold text-text-secondary hover:text-text-primary transition-colors bg-bg-card hover:bg-bg-card-hover border border-border-subtle px-3 py-1.5 rounded-full shadow-sm"
-          >
-            <Globe size={14} />
-            {lang === 'it' ? 'IT' : 'EN'}
-          </button>
-          
-          {/* Theme Toggle */}
-          <button 
-            onClick={toggleTheme}
-            className="text-text-secondary hover:text-text-primary transition-colors p-2 rounded-lg hover:bg-bg-card border border-border-subtle shadow-sm"
-            aria-label="Toggle theme"
-          >
-            {theme === 'dark' ? <Sun size={18} className="text-amber-400" /> : <Moon size={18} className="text-slate-700" />}
-          </button>
-        </div>
+        {/* Zone 2: 4 Clean Single-Line Nav Links */}
+        <nav
+          aria-label={lang === 'it' ? 'Navigazione principale' : 'Primary navigation'}
+          className="hidden md:flex items-center gap-7"
+        >
+          {navItems.map((item) => {
+            const isActive = activeSection === item.id;
+            return (
+              <a
+                key={item.id}
+                href={`#${item.id}`}
+                onClick={(e) => {
+                  e.preventDefault();
+                  handleNavClick(item.id);
+                }}
+                aria-current={isActive ? 'location' : undefined}
+                className={`relative py-1 text-sm font-medium transition-colors duration-150 whitespace-nowrap shrink-0 ${
+                  isActive ? 'text-ink' : 'text-ink-muted hover:text-ink'
+                }`}
+              >
+                {item.label}
+                <span
+                  aria-hidden="true"
+                  className={`absolute left-0 right-0 -bottom-0.5 h-0.5 bg-accent transition-transform duration-200 ease-editorial origin-left ${
+                    isActive ? 'scale-x-100' : 'scale-x-0'
+                  }`}
+                />
+              </a>
+            );
+          })}
+        </nav>
 
-        {/* Mobile Menu Toggle */}
-        <div className="flex items-center gap-2 md:hidden">
-          <button 
-            onClick={toggleTheme}
-            className="text-text-secondary hover:text-text-primary transition-colors p-2 rounded-lg hover:bg-bg-card border border-border-subtle"
-            aria-label="Toggle theme"
+        {/* Zone 3: 1 Primary Action (+ Mobile Menu Button on small screens) */}
+        <div className="flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={() => {
+              setIsOpen(false);
+              onOpenContact();
+            }}
+            className="px-4 py-2 min-h-[40px] bg-ink text-canvas hover:bg-accent hover:text-white text-xs sm:text-sm font-semibold rounded-lg transition-colors duration-150 whitespace-nowrap shrink-0 cursor-pointer active:scale-[0.98]"
           >
-            {theme === 'dark' ? <Sun size={18} className="text-amber-400" /> : <Moon size={18} className="text-slate-700" />}
+            {ctaLabel}
           </button>
-          <button 
-            onClick={toggleLanguage}
-            className="flex items-center gap-1 text-xs font-bold text-text-secondary hover:text-text-primary transition-colors bg-bg-card border border-border-subtle px-2.5 py-1.5 rounded-full"
+
+          <button
+            type="button"
+            onClick={() => setIsOpen((prev) => !prev)}
+            className="md:hidden inline-flex items-center justify-center w-11 h-11 rounded-lg text-ink hover:bg-surface-subtle transition-colors duration-150 cursor-pointer"
+            aria-label={isOpen ? (lang === 'it' ? 'Chiudi menu' : 'Close menu') : (lang === 'it' ? 'Apri menu' : 'Open menu')}
+            aria-expanded={isOpen}
           >
-            <Globe size={14} />
-            {lang === 'it' ? 'IT' : 'EN'}
-          </button>
-          <button 
-            className="text-text-primary p-2 rounded-lg hover:bg-bg-card active:scale-95 transition-all" 
-            onClick={() => setIsOpen(!isOpen)}
-            aria-label="Menu"
-          >
-            {isOpen ? <X size={24} /> : <Menu size={24} />}
+            {isOpen ? <X size={20} /> : <Menu size={20} />}
           </button>
         </div>
       </div>
 
-      {/* Mobile Nav */}
-      <AnimatePresence>
-        {isOpen && (
-          <motion.div
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: 'auto' }}
-            exit={{ opacity: 0, height: 0 }}
-            transition={{ duration: 0.22, ease: "easeInOut" }}
-            className="md:hidden bg-bg-nav/98 backdrop-blur-xl border-b border-border-subtle shadow-2xl overflow-hidden"
-          >
-            <div className="px-4 py-4 flex flex-col gap-1.5">
-              {items.map((item) => (
+      {/* Subtle Scroll Progress Hairline (Compositor-only transform) */}
+      <div className="h-[2px] w-full bg-transparent overflow-hidden pointer-events-none" aria-hidden="true">
+        <div
+          className="h-full w-full bg-accent origin-left will-change-transform"
+          style={{ transform: `scaleX(${scrollProgress})` }}
+        />
+      </div>
+
+      {/* Lightweight Mobile Drawer */}
+      {isOpen && (
+        <div className="md:hidden bg-canvas border-b border-line shadow-lg animate-modal-enter">
+          <div className="max-w-6xl mx-auto px-4 py-4 flex flex-col gap-1">
+            {navItems.map((item) => {
+              const isActive = activeSection === item.id;
+              return (
                 <a
                   key={item.id}
                   href={`#${item.id}`}
@@ -146,21 +175,49 @@ const Navbar = ({ activeSection }: NavbarProps) => {
                     e.preventDefault();
                     handleNavClick(item.id);
                   }}
-                  className={`flex items-center gap-3.5 px-4 py-3 rounded-xl text-base font-medium transition-all active:scale-[0.98] ${
-                    activeSection === item.id 
-                      ? 'bg-sky-500/15 text-sky-500 font-semibold shadow-xs' 
-                      : 'text-text-secondary hover:text-text-primary hover:bg-bg-card active:bg-bg-card'
+                  className={`flex items-center justify-between min-h-[48px] px-4 rounded-lg text-base font-medium transition-colors duration-150 ${
+                    isActive
+                      ? 'bg-surface-subtle text-ink font-semibold'
+                      : 'text-ink-secondary hover:bg-surface-subtle hover:text-ink'
                   }`}
                 >
-                  <item.icon size={20} className={activeSection === item.id ? 'text-sky-500' : 'text-text-muted'} />
                   <span>{item.label}</span>
+                  {isActive && <span className="text-xs font-mono text-accent">{lang === 'it' ? 'Attiva' : 'Active'}</span>}
                 </a>
-              ))}
+              );
+            })}
+
+            <div className="mt-3 pt-3 border-t border-line flex items-center justify-between gap-3 px-1">
+              <button
+                type="button"
+                onClick={toggleLanguage}
+                className="flex-1 min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg border border-line bg-surface text-sm font-medium text-ink hover:bg-surface-subtle transition-colors duration-150 cursor-pointer whitespace-nowrap"
+              >
+                <Globe size={16} />
+                <span>{lang === 'it' ? 'Lingua: IT' : 'Language: EN'}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={toggleTheme}
+                className="flex-1 min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg border border-line bg-surface text-sm font-medium text-ink hover:bg-surface-subtle transition-colors duration-150 cursor-pointer whitespace-nowrap"
+              >
+                {theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
+                <span>
+                  {theme === 'dark'
+                    ? lang === 'it'
+                      ? 'Tema Chiaro'
+                      : 'Light Mode'
+                    : lang === 'it'
+                      ? 'Tema Scuro'
+                      : 'Dark Mode'}
+                </span>
+              </button>
             </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </nav>
+          </div>
+        </div>
+      )}
+    </header>
   );
 };
 
